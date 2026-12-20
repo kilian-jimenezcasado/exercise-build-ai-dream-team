@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard" aria-labelledby="dashboard-title">
+    <header class="dashboard__header">
+      <h1 id="dashboard-title">Project Pulse</h1>
+      <p class="dashboard__subtitle">Status, priority, and recent activity for every project on Mona's team.</p>
+    </header>
+
+    <p class="dashboard__message" role="status" aria-live="polite">Loading projects…</p>
+
+    <ul class="project-grid"></ul>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DATA_URL = "project-data.json";
+      var LOAD_ERROR_HINT = "Run the 'Run Project Pulse Dashboard' launch configuration to serve the app.";
+
+      var STATUS_LABELS = {
+        "on-track": "On track",
+        "at-risk": "At risk",
+        "blocked": "Blocked",
+        "completed": "Completed"
+      };
+
+      var PRIORITY_LABELS = {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      };
+
+      var messageElement = document.querySelector(".dashboard__message");
+      var gridElement = document.querySelector(".project-grid");
+
+      // isError adds the Designer's error modifier; loading and empty states never carry it.
+      function showMessage(text, isError) {
+        messageElement.textContent = text;
+        messageElement.classList.toggle("dashboard__message--error", isError === true);
+        messageElement.hidden = false;
+      }
+
+      function hideMessage() {
+        messageElement.textContent = "";
+        messageElement.classList.remove("dashboard__message--error");
+        messageElement.hidden = true;
+      }
+
+      function textOrFallback(value, fallback) {
+        if (typeof value === "string" && value.trim() !== "") {
+          return value.trim();
+        }
+        return fallback;
+      }
+
+      // Trim, lowercase, and replace spaces with hyphens: " At Risk " -> "at-risk".
+      function normalizeKey(value) {
+        if (typeof value !== "string") {
+          return "";
+        }
+        return value.trim().toLowerCase().replace(/\s+/g, "-");
+      }
+
+      // Returns { key, label }. Unknown values use the "unknown" key but keep the raw text as the label.
+      function classify(rawValue, knownLabels) {
+        var key = normalizeKey(rawValue);
+        if (Object.prototype.hasOwnProperty.call(knownLabels, key)) {
+          return { key: key, label: knownLabels[key] };
+        }
+        return { key: "unknown", label: textOrFallback(rawValue, "Unknown") };
+      }
+
+      function createElement(tagName, className, text) {
+        var element = document.createElement(tagName);
+        if (className) {
+          element.className = className;
+        }
+        if (text !== undefined) {
+          element.textContent = text;
+        }
+        return element;
+      }
+
+      function createProjectCard(project, index) {
+        var headingId = "project-" + (index + 1) + "-name";
+        var status = classify(project.status, STATUS_LABELS);
+        var priority = classify(project.priority, PRIORITY_LABELS);
+
+        var card = createElement("article", "project-card");
+        card.setAttribute("data-status", status.key);
+        card.setAttribute("data-priority", priority.key);
+        card.setAttribute("aria-labelledby", headingId);
+
+        var name = createElement("h2", "project-card__name", textOrFallback(project.name, "Untitled project"));
+        name.id = headingId;
+        card.appendChild(name);
+
+        card.appendChild(createElement("p", "project-card__owner", "Owner: " + textOrFallback(project.owner, "Not set")));
+
+        var badges = createElement("div", "project-card__badges");
+        badges.appendChild(createElement("span", "status-badge status-badge--" + status.key, status.label));
+        badges.appendChild(createElement("span", "priority-badge priority-badge--" + priority.key, "Priority: " + priority.label));
+        card.appendChild(badges);
+
+        var summaryText = textOrFallback(project.summary, "");
+        if (summaryText !== "") {
+          card.appendChild(createElement("p", "project-card__summary", summaryText));
+        }
+
+        var meta = createElement("dl", "project-card__meta");
+        meta.appendChild(createElement("dt", "", "Recent activity"));
+        meta.appendChild(createElement("dd", "", textOrFallback(project.recentActivity, "Not set")));
+        card.appendChild(meta);
+
+        var listItem = document.createElement("li");
+        listItem.appendChild(card);
+        return listItem;
+      }
+
+      function renderProjects(projects) {
+        gridElement.textContent = "";
+
+        if (projects.length === 0) {
+          showMessage("No projects to show yet.");
+          return;
+        }
+
+        var fragment = document.createDocumentFragment();
+        projects.forEach(function (project, index) {
+          fragment.appendChild(createProjectCard(project || {}, index));
+        });
+        gridElement.appendChild(fragment);
+        hideMessage();
+      }
+
+      function loadProjects() {
+        showMessage("Loading projects…");
+
+        fetch(DATA_URL, { cache: "no-store" })
+          .then(function (response) {
+            if (!response.ok) {
+              var httpError = new Error("HTTP " + response.status + " while loading " + DATA_URL);
+              httpError.userMessage = "Could not load project data (HTTP " + response.status + "). " + LOAD_ERROR_HINT;
+              throw httpError;
+            }
+            return response.text();
+          })
+          .then(function (bodyText) {
+            var data;
+            try {
+              data = JSON.parse(bodyText);
+            } catch (parseError) {
+              parseError.userMessage = "Project data is not valid JSON.";
+              throw parseError;
+            }
+
+            if (!data || !Array.isArray(data.projects)) {
+              var shapeError = new Error("Expected a top-level \"projects\" array in " + DATA_URL);
+              shapeError.userMessage = "Project data is missing a projects list.";
+              throw shapeError;
+            }
+
+            renderProjects(data.projects);
+          })
+          .catch(function (error) {
+            console.error("Project Pulse: failed to load project data.", error);
+            showMessage(error.userMessage || "Could not load project data. " + LOAD_ERROR_HINT, true);
+          });
+      }
+
+      loadProjects();
+    })();
+  </script>
+</body>
+</html>

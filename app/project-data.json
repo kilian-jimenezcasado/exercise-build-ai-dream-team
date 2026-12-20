@@ -1,0 +1,50 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Onboarding Guide Refresh",
+      "owner": "Mona Lisa",
+      "status": "on-track",
+      "recentActivity": "Merged the new first-issue walkthrough and updated screenshots.",
+      "priority": "high",
+      "summary": "A friendlier path for first-time contributors, from fork to first merged pull request."
+    },
+    {
+      "name": "Accessibility Audit for the Public Documentation Site and Interactive Code Samples",
+      "owner": "Jordan Rivera",
+      "status": "at-risk",
+      "recentActivity": "Automated axe scan found 14 color-contrast issues across the navigation sidebar, code-block syntax themes, and callout components; manual screen-reader testing on the search results page is still pending because the reviewer is out this week.",
+      "priority": "high",
+      "summary": "Bring the docs site up to WCAG 2.2 AA before the spring release."
+    },
+    {
+      "name": "CI Pipeline Speedup",
+      "owner": "Priya Shah",
+      "status": "blocked",
+      "recentActivity": "Waiting on approval for larger hosted runners.",
+      "priority": "medium",
+      "summary": "Cut average pull request check time from 18 minutes to under 8."
+    },
+    {
+      "name": "Release Notes Automation",
+      "owner": "Sam Okafor",
+      "status": "completed",
+      "recentActivity": "Shipped the workflow that drafts release notes from labeled pull requests.",
+      "priority": "low"
+    },
+    {
+      "name": "Community Office Hours",
+      "owner": "Alex Chen",
+      "status": "on-track",
+      "recentActivity": "Scheduled next month's sessions and opened a topic poll in Discussions.",
+      "priority": "low",
+      "summary": "Monthly live sessions where maintainers answer contributor questions."
+    },
+    {
+      "name": "Dependency Update Policy",
+      "owner": "Taylor Brooks",
+      "status": "at-risk",
+      "recentActivity": "Draft policy needs sign-off from two more maintainers.",
+      "priority": "medium"
+    }
+  ]
+}
